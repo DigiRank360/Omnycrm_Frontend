@@ -163,6 +163,7 @@ export default function Workflow() {
     </Panel>}
 
     {tab === 'Vendors' && <Panel title="Vendor Master" description="Save supplier and service centre details. Fields marked * are required.">
+      <button type="button" disabled={busy} onClick={() => run(() => post('vendors/sync', {}), 'Vendor list synced.')} className="btn-secondary w-full sm:w-auto">Sync vendors from vendor API</button>
       <form className="grid gap-4 md:grid-cols-3" onSubmit={(event) => { event.preventDefault(); run(() => post('vendors', vendor), 'Vendor created.', () => setVendor(initialVendor)) }}>
         {vendorFields.map(({ key, label, placeholder, required }) => <Field key={key} label={label} required={required}>{input(vendor[key], setField(setVendor)(key), { placeholder, required })}</Field>)}
         <div className="border-t border-slate-100 pt-4 md:col-span-3"><button disabled={busy} className="btn-primary w-full sm:w-auto">Create Vendor</button></div>
