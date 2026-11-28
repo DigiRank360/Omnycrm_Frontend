@@ -43,7 +43,8 @@ export async function api(path, { method = 'GET', body } = {}) {
       tokenStore.clear()
       window.dispatchEvent(new Event('auth:expired'))
     }
-    throw new Error(data.message || 'Something went wrong')
+    const details = Array.isArray(data.details) ? data.details.map((detail) => detail.message).join('; ') : ''
+    throw new Error(details || data.message || 'Something went wrong')
   }
   return data
 }

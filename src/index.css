@@ -23,6 +23,9 @@
   .btn-primary {
     @apply btn bg-brand-700 hover:bg-brand-600;
   }
+  .btn-secondary {
+    @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50;
+  }
   .btn-success {
     @apply btn bg-emerald-600 hover:bg-emerald-700;
   }

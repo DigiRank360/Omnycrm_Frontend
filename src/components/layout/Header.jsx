@@ -6,7 +6,7 @@ import { useAuth } from '../../context/AuthContext'
 const TZ = 'Asia/Kolkata'
 
 const TITLES = {
-  '/': { title: 'Dashboard', sub: 'Overview of goods receiving & QC' },
+  '/': { title: 'Purchase to Sale', sub: 'Purchase and inventory workflow' },
   '/grn': { title: 'GRN Form', sub: 'Goods Received Note' },
   '/qc': { title: 'QC Form', sub: 'Laptop quality inspection' },
 }

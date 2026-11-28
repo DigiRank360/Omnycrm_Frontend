@@ -3,9 +3,7 @@ import logo from '../../assets/logo.png'
 import { useAuth } from '../../context/AuthContext'
 
 const LINKS = [
-  { to: '/', label: 'Dashboard', permission: 'dashboard', end: true, icon: 'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10' },
-  { to: '/grn', label: 'GRN Form', permission: 'grn', icon: 'M9 12h6m-6 4h6M7 4h10a2 2 0 012 2v14l-3-2-2 2-2-2-2 2-2-2-3 2V6a2 2 0 012-2z' },
-  { to: '/qc', label: 'QC Form', permission: 'qc', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z' },
+  { to: '/', label: 'Purchase to Sale', permission: 'dashboard', end: true, icon: 'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10' },
 ]
 
 export default function Sidebar({ open, onClose }) {
