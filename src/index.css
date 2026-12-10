@@ -8,6 +8,69 @@
   body {
     @apply bg-slate-100 font-sans text-slate-800;
   }
+
+  .invoice-print-copy {
+    display: none;
+  }
+
+  .invoice-document {
+    color: #0f172a;
+    background: white;
+    font-size: 14px;
+  }
+
+  .invoice-document-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    border-bottom: 2px solid #0f172a;
+    padding-bottom: 1rem;
+  }
+
+  .invoice-document-header h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  .invoice-customer {
+    margin: 1.5rem 0;
+  }
+
+  .invoice-document table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .invoice-document th,
+  .invoice-document td {
+    border-bottom: 1px solid #cbd5e1;
+    padding: 0.6rem;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  .invoice-document th:last-child,
+  .invoice-document td:last-child {
+    text-align: right;
+  }
+
+  .invoice-document tr {
+    break-inside: avoid;
+  }
+
+  @media print {
+    @page {
+      margin: 15mm;
+    }
+
+    body:has(.invoice-print-copy) #root {
+      display: none;
+    }
+
+    .invoice-print-copy {
+      display: block;
+    }
+  }
 }
 
 @layer components {

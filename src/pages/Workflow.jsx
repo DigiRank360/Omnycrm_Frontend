@@ -1,13 +1,13 @@
 import { cloneElement, useCallback, useEffect, useId, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../services/api'
 import { QC_CHECKLIST } from '../data/qcChecklist'
 
-const initialItem = { name: '', sku: '', model: '', category: '', brand: '', warranty: '', serialized: true, purchasePrice: '', salesPrice: '' }
+const initialItem = { name: '', model: '', category: '', brand: '', warranty: '', serialized: true, purchasePrice: '', salesPrice: '' }
 const initialVendor = { name: '', contact: '', paymentTerms: '', returnTerms: '', type: '' }
 const itemFields = [
   { key: 'name', label: 'Item name', placeholder: 'e.g. Latitude 5420', required: true },
-  { key: 'sku', label: 'SKU', placeholder: 'e.g. LAP-DELL-5420', required: true },
   { key: 'model', label: 'Model', placeholder: 'e.g. Latitude 5420' },
   { key: 'category', label: 'Category', placeholder: 'e.g. Laptop or accessory' },
   { key: 'brand', label: 'Brand', placeholder: 'e.g. Dell' },
@@ -60,6 +60,26 @@ function Row({ children }) {
   return <tr className="border-t border-slate-100 [&>td]:px-3 [&>td]:py-3">{children}</tr>
 }
 
+function InvoiceDocument({ invoice }) {
+  return <article className="invoice-document">
+    <header className="invoice-document-header">
+      <div><h2>Sales Invoice</h2><p>{invoice.number}</p></div>
+      <div><p>Date: {new Date(invoice.createdAt).toLocaleDateString()}</p><p>Status: {invoice.status}</p></div>
+    </header>
+    <p className="invoice-customer"><strong>Customer:</strong> {invoice.customer}</p>
+    <table>
+      <thead><tr><th>Item</th><th>SKU</th><th>Serial / Unit ID</th><th>Price</th></tr></thead>
+      <tbody>{invoice.lines.map((line) => <tr key={line._id}>
+        <td>{line.item?.name || 'Unavailable'}</td>
+        <td>{line.item?.sku || '—'}</td>
+        <td>{line.unit?.serial || line.unit?._id || 'Unavailable'}</td>
+        <td>{line.price.toFixed(2)}</td>
+      </tr>)}</tbody>
+      <tfoot><tr><th colSpan="3">Total</th><td>{invoice.total.toFixed(2)}</td></tr></tfoot>
+    </table>
+  </article>
+}
+
 const input = (value, onChange, extra = {}) => <input className="input" value={value} onChange={(event) => onChange(event.target.value)} {...extra} />
 const option = (value, label) => <option key={value} value={value}>{label}</option>
 
@@ -84,6 +104,7 @@ export default function Workflow() {
   const [serialSoft, setSerialSoft] = useState('')
   const [customer, setCustomer] = useState('')
   const [selected, setSelected] = useState([])
+  const [previewInvoiceId, setPreviewInvoiceId] = useState('')
   const [serviceVendors, setServiceVendors] = useState({})
 
   const refresh = useCallback(async () => {
@@ -126,6 +147,7 @@ export default function Workflow() {
   const pending = data.units?.filter((unit) => unit.status === 'In QC') || []
   const repairUnits = data.units?.filter((unit) => actions[unit.status]) || []
   const ready = data.units?.filter((unit) => unit.status === 'Ready for Sale') || []
+  const previewInvoice = data.invoices?.find((invoice) => invoice._id === previewInvoiceId)
   const resetQc = () => {
     setQcUnit('')
     setSummary('')
@@ -150,7 +172,7 @@ export default function Workflow() {
     {error && <div role="alert" className="rounded-md bg-red-100 p-3 text-red-700">{error}</div>}
     {notice && <div role="status" className="rounded-md bg-emerald-100 p-3 text-emerald-700">{notice}</div>}
 
-    {tab === 'Items' && <Panel title="Item Master" description="Add products and set their default purchase and sales prices. Fields marked * are required.">
+    {tab === 'Items' && <Panel title="Item Master" description="Add products and set their default purchase and sales prices. SKU is generated when the item is created. Fields marked * are required.">
       <form className="grid gap-4 md:grid-cols-3" onSubmit={(event) => { event.preventDefault(); run(() => post('items', { ...item, purchasePrice: Number(item.purchasePrice), salesPrice: Number(item.salesPrice) }), 'Item created.', () => setItem(initialItem)) }}>
         {itemFields.map(({ key, label, placeholder, required }) => <Field key={key} label={label} required={required}>{input(item[key], setField(setItem)(key), { placeholder, required })}</Field>)}
         {['purchasePrice', 'salesPrice'].map((field) => <Field key={field} label={field === 'purchasePrice' ? 'Purchase price' : 'Sales price'} required>{input(item[field], setField(setItem)(field), { type: 'number', min: '0', step: '0.01', placeholder: 'e.g. 15000.00', required: true })}</Field>)}
@@ -242,8 +264,13 @@ export default function Workflow() {
         <div className="border-t border-slate-100 pt-4"><button className="btn-primary w-full sm:w-auto" disabled={busy}>Create Invoice</button></div>
       </form>
       <div className="space-y-3"><h3 className="text-sm font-semibold text-slate-900">Sales invoices</h3>
-        <Table headers={['Invoice', 'Customer', 'Items', 'Total', 'Status', 'Action']} empty={!data.invoices?.length ? emptyState('No sales invoices created yet.', 'Loading invoices...') : null}>{data.invoices?.map((entry) => <Row key={entry._id}><td>{entry.number}</td><td>{entry.customer}</td><td>{entry.lines.map((line) => `${line.item?.name} (${line.unit?.serial || line.unit?._id})`).join(', ')}</td><td>{entry.total}</td><td>{entry.status}</td><td>{entry.status === 'Reserved' && <button className="btn-primary" disabled={busy} onClick={() => run(() => post(`invoices/${entry._id}/material-out`), 'Material out completed.')}>Material Out</button>}</td></Row>)}</Table>
+        <Table headers={['Invoice', 'Customer', 'Items', 'Total', 'Status', 'Action']} empty={!data.invoices?.length ? emptyState('No sales invoices created yet.', 'Loading invoices...') : null}>{data.invoices?.map((entry) => <Row key={entry._id}><td>{entry.number}</td><td>{entry.customer}</td><td>{entry.lines.map((line) => `${line.item?.name} (${line.unit?.serial || line.unit?._id})`).join(', ')}</td><td>{entry.total}</td><td>{entry.status}</td><td><div className="flex flex-wrap gap-2"><button type="button" className="btn-secondary" aria-label={`View invoice ${entry.number}`} onClick={() => setPreviewInvoiceId(entry._id)}>View / Print</button>{entry.status === 'Reserved' && <button className="btn-primary" disabled={busy} onClick={() => run(() => post(`invoices/${entry._id}/material-out`), 'Material out completed.')}>Material Out</button>}</div></td></Row>)}</Table>
       </div>
+      {previewInvoice && <section aria-label={`Invoice preview ${previewInvoice.number}`} className="space-y-4 rounded-lg border border-slate-200 p-4">
+        <div className="flex flex-wrap gap-2"><button type="button" className="btn-primary" onClick={() => window.print()}>Print invoice</button><button type="button" className="btn-secondary" onClick={() => setPreviewInvoiceId('')}>Close preview</button></div>
+        <InvoiceDocument invoice={previewInvoice} />
+        {createPortal(<div className="invoice-print-copy"><InvoiceDocument invoice={previewInvoice} /></div>, document.body)}
+      </section>}
     </Panel>}
   </div>
 }
